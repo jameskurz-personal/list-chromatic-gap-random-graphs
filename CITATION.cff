@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this manuscript or verification script, please cite this work as below. Code and scripts are licensed under MIT; manuscript text, PDF, figures, and documentation are licensed under CC BY 4.0 (see LICENSE and paper/LICENSE.md)."
+type: software
+title: "The List Coloring Gap in Dense Random Graphs"
+version: "1.0.0"
+date-released: "2026-12-30"
+authors:
+  - family-names: "Kurz"
+    given-names: "James"
+    affiliation: "Independent Researcher"
+    email: "james.kurz@gmail.com"
+    orcid: "https://orcid.org/0009-0005-1784-7675"
+abstract: >-
+  Establishes an additive upper bound 0 <= ch(G(n, p)) - chi(G(n, p)) <=
+  C_p n ln ln n / (ln n)^3 whp for every fixed p in (0, 1), together with a
+  matching leftover-set injection barrier, a sharpened DP-chromatic upper
+  constant chi_DP(G(n, p)) <= (100h + o(1)) n / ln n = (200 + o(1)) chi(G(n, p))
+  relative to Chen, Liu, and Yan (arXiv:2612.27872v2), a strengthened
+  unconditional labelled first-moment barrier for G-independent covers placing
+  every certified k uniformly below chi(G) - c n ln ln n / (ln n)^3, and an
+  edge-restoration obstruction for independent-involution shift adversaries.
+  Includes a zero-dependency Python 3 verification suite for finite lemmas,
+  exact small-case distributions, and high-precision algebraic identities.
+keywords:
+  - random graphs
+  - chromatic number
+  - list coloring
+  - choice number
+  - DP-coloring
+  - correspondence coloring
+  - first moment method
+  - combinatorics
+repository-code: "https://github.com/jameskurz-personal/list-chromatic-gap-random-graphs"
+license: "MIT"

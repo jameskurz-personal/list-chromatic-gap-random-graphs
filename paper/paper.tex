@@ -1,0 +1,768 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\newtheorem{maintheorem}{Theorem}
+\newtheorem{mainprop}[maintheorem]{Proposition}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem*{remark}{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Exp}{\mathbb{E}}
+\newcommand{\bfone}{\mathbf{1}}
+\newcommand{\ch}{\mathrm{ch}}
+\newcommand{\chiDP}{\chi_{\mathrm{DP}}}
+\newcommand{\Hypergeom}{\operatorname{Hypergeom}}
+\newcommand{\Pois}{\operatorname{Pois}}
+\newcommand{\Bin}{\operatorname{Bin}}
+\newcommand{\calH}{\mathcal{H}}
+
+\title{\textbf{The List Coloring Gap in Dense Random Graphs}}
+
+\author{James Kurz\thanks{Independent Researcher. Email: \texttt{james.kurz@gmail.com}. ORCID: \href{https://orcid.org/0009-0005-1784-7675}{0009-0005-1784-7675}. Verification scripts and source files are archived at \url{https://github.com/jameskurz-personal/list-chromatic-gap-random-graphs}.}}
+
+\date{December 2026}
+
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\allowdisplaybreaks
+\emergencystretch=2.2em
+\raggedbottom
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Fix $p \in (0, 1)$, set $q := 1 - p$, $h := -\ln q$, $\lambda := 2/h$, and $L := \ln n$, and consider the random graph $G = G(n, p)$. We prove four results on its chromatic number $\chi(G)$, choice number $\ch(G)$, and correspondence (DP) chromatic number $\chiDP(G)$, all holding with high probability (whp) as $n \to \infty$.
+
+First, we prove an additive upper bound on the list-chromatic gap:
+\[
+0 \le \ch(G) - \chi(G) \le C_p\,\frac{n\ln\ln n}{(\ln n)^3}.
+\]
+The proof compares the active palette size against the list size~$k$. After removing rare colours via a historical-list Hall closure, a $1\%$ random colour sample yields enough surplus for a greedy finish when the palette exceeds $k + C_7 n/L^2$ or low-support colours carry mass $\Omega_p(n/L^2)$. When lists nearly coincide, a uniformly random injection of a black-box optimal colouring of~$G$ into a padded palette leaves a sparse leftover set~$R$ whose spare-colour supply matches its miss probability level by level. Any asymptotic expansion of $\chi(G)$ up to $O_p(n\ln\ln n/(\ln n)^3)$ therefore transfers verbatim to $\ch(G)$. We also prove a matching barrier: under a typical uniform injection of an optimal colouring, the induced subgraph $G[R]$ already has $\chi(G[R]) \ge g(1 + (1 - o(1))\ln L/L)$, exceeding the available unassigned palette by $\Omega_p(n\ln\ln n/(\ln n)^3)$.
+
+Second, relative to the entropy-and-sampling method of Chen, Liu, and Yan (\texttt{arXiv:2612.27872v2}), we lower the upper-bound constant for correspondence colouring from $10^4/(1 - p)$ to $100h$, giving $\chiDP(G) \le (100h + o(1)) n/\ln n = (200 + o(1))\chi(G)$ whp. At $p = 1/2$, comparing the two upper bounds reduces the coefficient from $20{,}000$ to $100\ln 2 \approx 69.315$ (a factor of $288.54$).
+
+Third, for every deterministic integer~$k$ and every random $k$-fold cover $\calH$ of $K_n$ independent of~$G$, the number $Z$ of labelled valid colourings satisfies $\Exp_G[Z \mid \calH] \ge k^n q^{\binom{n}{2}/k}$. Letting $r > 1$ solve $\lambda r \ln r = n$, we prove that for every fixed $0 < c < 1/(2\lambda^2)$, whp $\chi(G) > r + c\,n\ln L/L^3$, so every~$k$ with $\Exp[Z] < 1$ lies uniformly below $\chi(G) - c\,n\ln L/L^3$.
+
+Fourth, we prove an edge-restoration obstruction for independent-involution shift covers: marking pairs independently at density $\delta = c/L$ requires $c \ge h/(p\lambda)$ to drive the expected surviving relabellings of a balanced proper colouring to zero, yet at every such~$c$, whp every removed edge lies in an independent $\lfloor\gamma\rfloor$-set of the thinned graph and is restored.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction and Main Results}
+\label{sec:intro}
+% =====================================================================
+
+Let $G = (V, E)$ be a finite simple graph. Its \emph{chromatic number} $\chi(G)$ is the least number of independent colour classes partitioning~$V$. Given a list $L(v)$ of $k$ colours at each vertex $v \in V$, a proper $L$-colouring assigns to each~$v$ a colour $f(v) \in L(v)$ with $f(u) \ne f(v)$ along edges; the \emph{choice number} $\ch(G)$ is the least~$k$ guaranteeing an $L$-colouring for every $k$-list assignment. In correspondence colouring (DP-colouring), introduced by Dvo\v{r}\'ak and Postle~\cite{DvorakPostle2018}, each edge $uv \in E(G)$ carries a matching of forbidden colour pairs between $L(u)$ and $L(v)$, generalizing identical-colour conflicts. The resulting \emph{DP-chromatic number} $\chiDP(G)$ satisfies $\chi(G) \le \ch(G) \le \chiDP(G)$.
+
+For the dense binomial random graph $G = G(n, p)$ with fixed $p \in (0, 1)$, Bollob\'as~\cite{Bollobas1988} determined the leading asymptotic
+\[
+\chi(G) = (1 + o(1))\frac{n}{2\log_{1/(1-p)} n} = (1 + o(1))\frac{hn}{2\ln n} \qquad \text{whp},
+\]
+where $h := -\ln(1 - p)$. For list colouring, Wang and Zeng~\cite[Theorem~1.2]{WangZeng2026} proved $\ch(G(n, p)) = (1 + o(1))\chi(G(n, p))$ whenever $np \to \infty$ (without stating a second-order rate in that theorem, and crediting Kahn for $p = 1/2$ and Krivelevich for general fixed~$p$). For correspondence colouring, Bernshteyn~\cite{Bernshteyn2017} established the Johansson--Molloy bound for triangle-free graphs; in the dense random graph setting, Dvo\v{r}\'ak and Yepremyan~\cite[Theorem~1.1 and Conjecture~1.4]{DvorakYepremyan2023} proved $\chiDP(G(n, p)) = O_p(n/\sqrt{\ln n})$ (in the complementary density parameter) and conjectured $\chiDP(G(n, p)) = O_p(n/\ln n)$. Chen, Liu, and Yan~\cite[Theorem~1.1]{ChenLiuYan2026} proved that $\chiDP(G(n, p)) = \Theta_p(n/\ln n)$, taking $R = n^{1/100}$ and $k = \lceil 100n/((1 - p)\ln R)\rceil$ (with natural logarithms) for an upper-bound constant of $10^4/(1 - p)$ and using $\chi(G) \le \chiDP(G)$ for the lower bound.
+
+Three questions stand out:
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item Can the additive gap $\ch(G) - \chi(G)$ be pushed past the $O_p(n/(\ln n)^2)$ scale of variable-size greedy list-colouring schedules (which yield $< 0.06352\,n/(\ln n)^2$ at $p = 1/2$)?
+\item How much smaller can the upper-bound constant for $\chiDP(G(n, p))$ be made inside the entropy-and-sampling framework of~\cite{ChenLiuYan2026}?
+\item Why do $G$-independent random covers and independent-shift adversaries fail to separate $\chiDP(G)$ from $\chi(G)$ for dense random graphs?
+\end{enumerate}
+
+We address (1)--(3) below. Two stronger questions remain open: we obtain neither a growing lower bound on $\ch(G) - \chi(G)$ nor any separation $\chiDP(G) > \ch(G)$ (or $\chiDP(G) \ge (1 + c)\chi(G)$).
+
+\subsection{Parameters and conventions}
+\label{sec:notation}
+
+Fix $p \in (0, 1)$ throughout. Set
+\[
+q := 1 - p, \qquad h := -\ln q > 0, \qquad b := \frac{p}{q}, \qquad \lambda := \frac{2}{h}, \qquad L := \ln n,
+\]
+and write
+\[
+\gamma(u) := \lambda\bigl(\ln u - \ln\ln u - \ln\lambda\bigr), \qquad \gamma := \gamma(n) = \lambda(L - \ln L - \ln\lambda).
+\]
+At $p = 1/2$, we have $h = \ln 2$, $\lambda = 2/\ln 2$, and $\gamma = 2\log_2 n - 2\log_2\log_2 n - 2$. All logarithms $\ln$ are natural unless subscripted. Asymptotic notation ($o, O, \Omega, \Theta$) is as $n \to \infty$; subscripts~$p$ indicate constants depending only on~$p$ (and fixed proof parameters where specified). An event holds \emph{with high probability} (\emph{whp}) if its probability tends to~$1$ as $n \to \infty$.
+
+\subsection{Main results}
+\label{sec:mainresults}
+
+\begin{maintheorem}[Additive upper bound for the list-chromatic gap]
+\label{thm:choicegap}
+For every fixed $p \in (0, 1)$, there exists a constant $C_p > 0$ depending only on~$p$ such that whp
+\[
+0 \le \ch(G(n, p)) - \chi(G(n, p)) \le C_p\,\frac{n\ln\ln n}{(\ln n)^3}.
+\]
+\end{maintheorem}
+
+\begin{corollary}[Asymptotic transfer and separation bar]
+\label{cor:transfer}
+Fix $p \in (0, 1)$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item Any asymptotic expansion of $\chi(G(n, p))$ holding whp with error at least $O_p(n\ln\ln n/(\ln n)^3)$ holds verbatim for $\ch(G(n, p))$. In particular, combining Theorem~\ref{thm:choicegap} with~\eqref{eq:propQ} yields $\ch(G) = n/\gamma + O_p(n/(\ln n)^2)$ whp.
+\item Any construction certifying $\chiDP(G) - \chi(G) \gg n\ln\ln n/(\ln n)^3$ whp separates $\chiDP(G)$ from $\ch(G)$.
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}[Scope]
+Theorem~\ref{thm:choicegap} transfers expansions with $O_p(n\ln L/L^3)$ or coarser precision. It does not identify the coefficient of a term at scale $n\ln L/L^3$, preserve an $o_p(n\ln L/L^3)$ remainder, give a positive lower bound on $\ch(G) - \chi(G)$, or separate $\chiDP(G)$ from $\ch(G)$. The proof uses an optimal colouring of~$G$ solely as a black box, without regularity hypotheses on its colour-class sizes.
+\end{remark}
+
+In the proof of Theorem~\ref{thm:choicegap}, the worst palette excess is $g \asymp n/L^2$. There a random injection of an optimal colouring leaves an uncoloured set~$R$ of density $\asymp 1/L$, whose independent sets are shorter by $\lambda\ln L$; the resulting cost $g\ln L/L \asymp n\ln L/L^3$ produces the bound. The next proposition shows that this $\ln\ln n$ factor arises already from the ordinary chromatic number of~$G[R]$ under a typical uniform injection.
+
+\begin{proposition}[Sharp injection barrier on the leftover set]
+\label{prop:barrier}
+Fix $p \in (0, 1)$ and $C, C_7 > 0$. Set $e := \lceil C n/L^3 \rceil$, $g := \lceil C_7 n/L^2 \rceil$, $k := \chi(G) + e$, and $N := k + g$, and fix an optimal colouring of~$G$ determined by~$G$ alone. Then whp over $G = G(n, p)$, there exists an admissible $k$-list system on $V(G)$ satisfying the strict Case~2 boundary ($X = B = \varnothing$, $|A| = N - 1 < k + C_7 n/L^2$, and $d_v = g$ for all~$v$ after adding one dummy colour to form~$A^+$ of size~$N$) such that under a uniformly random injection of the $\chi(G)$ optimal classes into~$A^+$, with probability $1 - o(1)$ the leftover set~$R$ satisfies
+\[
+\chi(G[R]) \ge g\Bigl(1 + (1 - o(1))\frac{\ln L}{L}\Bigr) > g + e + \bigl|\{\text{completely missed assigned colours}\}\bigr|.
+\]
+In particular, even optimal ordinary colouring of~$G[R]$ using all unassigned and completely missed colours fails with probability $1 - o(1)$ over the uniform injection.
+\end{proposition}
+
+Eliminating $\ln\ln n$ from Theorem~\ref{thm:choicegap} therefore cannot come from a finer reciprocal integral, finer level splitting, or a direct second pass on~$R$ under a typical uniform injection; it requires an exceptional injection, a list-dependent initial partition, or recolouring outside~$R$. Proposition~\ref{prop:barrier} gives no lower bound on $\ch(G) - \chi(G)$.
+
+\begin{maintheorem}[Sharpened DP-chromatic upper constant, relative to~\cite{ChenLiuYan2026}]
+\label{thm:dpconst}
+For every fixed $p \in (0, 1)$, assuming the entropy-and-sampling framework of Chen, Liu, and Yan~\cite[\S\S3--5]{ChenLiuYan2026}, we have whp
+\[
+\chiDP(G(n, p)) \le (100h + o(1))\frac{n}{\ln n} = (200 + o(1))\chi(G(n, p)).
+\]
+\end{maintheorem}
+
+At $p = 1/2$, Theorem~\ref{thm:dpconst} lowers the upper-bound coefficient of $n/\ln n$ from $10^4/(1 - p) = 20{,}000$ to $100\ln 2 \approx 69.315$ (a factor of $20{,}000/(100\ln 2) \approx 288.54$ sharper) and narrows the upper-bound ratio to $\chi(G)$ from $2\cdot 10^4/((1 - p)h)$ to~$200$. These figures compare two upper bounds; the actual ratio $\chiDP(G)/\chi(G)$ remains undetermined.
+
+\begin{maintheorem}[Unconditional labelled first-moment barrier for $G$-independent covers]
+\label{thm:jensen}
+Fix $p \in (0, 1)$, let $k \ge 1$ be a deterministic integer, let $\calH$ be any random $k$-fold cover of~$K_n$ independent of $G = G(n, p)$ (allowing arbitrary joint dependence among edge matchings and partial matchings), and let $Z$ count the labelled valid colourings $\phi \in [k]^V$ of~$G$ under $\calH|_{E(G)}$. Then
+\begin{equation}
+\label{eq:jensen}
+\Exp_G[Z \mid \calH] \ge k^n q^{\binom{n}{2}/k}, \qquad\text{and hence}\qquad \Exp[Z] \ge k^n q^{\binom{n}{2}/k}.
+\end{equation}
+Further, let $r > 1$ solve $\lambda r \ln r = n$. For every fixed $0 < c < 1/(2\lambda^2)$, whp
+\begin{equation}
+\label{eq:chi_sep}
+\chi(G) > r + c\,\frac{n\ln L}{L^3}.
+\end{equation}
+On this single high-probability event, every deterministic $k$ passing the unconditional labelled first-moment test $\Exp[Z] < 1$ satisfies $k < r < \chi(G) - c\,n\ln L/L^3$, uniformly over all $G$-independent cover laws $\calH$ and all~$k$.
+\end{maintheorem}
+
+Theorem~\ref{thm:jensen} covers uniform $S_k$ covers, block covers, blow-ups, and arbitrary mixtures, ruling out the unconditional labelled-assignment test $\Exp[Z] < 1$ above $\chi(G) - c\,n\ln L/L^3$. It does not address other first moments (such as equivalence-class counts, weighted witnesses, or moments conditioned on typical graph properties), and $\Exp[Z] \ge 1$ alone does not imply colourability.
+
+\begin{mainprop}[Independent-involution shift and edge-restoration obstruction]
+\label{prop:obstruction}
+Fix $p \in (0, 1)$, let $k \sim n/(\lambda L)$ be an even integer, and fix $c > 0$. Independently of $G = G(n, p)$, mark each unordered vertex pair independently with probability $\delta := c/L$; place a fixed point-free involution on $[k]$ on marked pairs and the identity matching on unmarked pairs.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item Conditional on a fixed balanced $k$-partition of~$V$ being ordinarily proper in~$G$, the expected number of its $k!$ relabellings remaining valid under this cover is
+\[
+k!\,\exp\Bigl(-\Bigl(\frac{pc}{h} + o(1)\Bigr)n\Bigr) = \exp\Bigl(\Bigl(\frac{1}{\lambda} - \frac{pc}{h} + o(1)\Bigr)n\Bigr).
+\]
+Driving this expectation to zero therefore requires $c \ge h/(p\lambda)$ to leading order.
+\item Let $J \sim G(n, p(1 - \delta))$ be obtained from~$G$ by deleting all marked edges, and set $s := \lfloor \gamma \rfloor$. Whenever $c \ge h/(p\lambda)$, whp \emph{every} removed edge of~$G$ lies inside an independent $s$-set of~$J$, and is thus restored if one restores all deleted edges contained in independent $s$-sets of~$J$.
+\end{enumerate}
+\end{mainprop}
+
+Proposition~\ref{prop:obstruction} applies to this independent-shift model and the restoration layer $s = \lfloor\gamma\rfloor$; structured, $G$-dependent shift patterns lie outside its scope.
+
+\subsection{Organization}
+Section~\ref{sec:choicegap} proves Theorem~\ref{thm:choicegap} and Proposition~\ref{prop:barrier}, with self-contained proofs of the uniform graph properties, the fine greedy stopping branch, the historical-list Hall closure, the two colouring cases, and the leftover barrier. Section~\ref{sec:dpconst} proves Theorem~\ref{thm:dpconst} relative to~\cite{ChenLiuYan2026}. Sections~\ref{sec:jensen} and~\ref{sec:obstruction} prove Theorem~\ref{thm:jensen} and Proposition~\ref{prop:obstruction}. Section~\ref{sec:verify} records the finite verification suite and scope boundaries.
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:choicegap} and Proposition~\ref{prop:barrier}}
+\label{sec:choicegap}
+% =====================================================================
+
+\subsection{Uniform graph input and greedy list-colouring lemmas}
+\label{sec:graphinput}
+
+Put $z := L^{-1/4}$, $w := \lceil n/L^{12} \rceil$, $w_1 := \lceil n/L^5 \rceil$, and for $w \le u \le n$ define
+\[
+t(u) := \lfloor \gamma(u) + \lambda - z \rfloor, \qquad t_0 := \lfloor \gamma - 13\lambda\ln L \rfloor.
+\]
+Since $\gamma(u) = \gamma - \lambda\ln(n/u) + \lambda\ln(L/\ln u) \ge \gamma - \lambda\ln(n/u)$ for $u \in [w, n]$, for large~$n$ the function $t(u)$ is nondecreasing with $t(n) \le \lambda L \le 1.1\gamma$,
+\begin{equation}
+\label{eq:tu_bounds}
+t(u) \ge \gamma - \lambda\ln(n/u) + \lambda - z - 1 \ge \gamma - \lambda\ln(n/u) - C_1 \qquad (C_1 := 2),
+\end{equation}
+and $t(u) \ge t(w) \ge t_0$ for all $u \ge w$. Consider three properties of $G = G(n, p)$:
+\begin{enumerate}[nosep]
+\item[\textup{(P)}] For every integer $u \in [w, n]$, every $u$-subset of~$V$ contains an independent set of size $t(u)$.
+\item[\textup{(R)}] $\alpha(G) \le \lceil (\lambda + 1)L \rceil$.
+\item[\textup{(Q)}] $n/(\gamma + L^{-1/2}) \le \chi(G) \le n/\gamma + C_2 n/L^2$ for a constant $C_2 = C_2(p) > 0$.
+\end{enumerate}
+
+We establish (P) and (R) first, prove two deterministic list-colouring lemmas (L1) and (L2) from (P) alone, and deduce (Q) without circularity.
+
+\begin{lemma}[Properties (P) and (R)]
+\label{lem:PR}
+For every fixed $p \in (0, 1)$, $G = G(n, p)$ satisfies \textup{(P)} and \textup{(R)} whp.
+\end{lemma}
+
+\begin{proof}
+For (R), let $a := \lceil (\lambda + 1)L \rceil$. Since $ha/2 = (1 + 1/\lambda)L + O_p(1)$,
+\[
+\Exp[\text{independent } a\text{-sets}] = \binom{n}{a} q^{\binom{a}{2}} \le \exp\Bigl(aL - \frac{ha(a - 1)}{2}\Bigr) = \exp\bigl(-\Omega_p(L^2)\bigr) = o(1),
+\]
+so $\alpha(G) < a$ whp.
+
+For (P), fix an integer $u \in [w, n]$ and a $u$-set $U \subseteq V$, and put $s := t(u)$. Write $y := \gamma(u) + \lambda + 1 - s \ge 1 + z$. Since $\ln u = L - O(\ln L)$, Stirling's formula gives for the expected count $M := \binom{u}{s} q^{\binom{s}{2}}$ of independent $s$-sets in $G[U]$,
+\begin{equation}
+\label{eq:stirlingM}
+\ln M = s\Bigl(\ln u - \ln s + 1 - \frac{s - 1}{\lambda}\Bigr) + O_p(\ln L) = y\ln u + O_p(\ln L) \ge L + \tfrac{1}{2} L^{3/4}
+\end{equation}
+uniformly for $u \in [w, n]$. Let $D := \sum_{I}\sum_{J \ne I,\, |I \cap J| \ge 2} \Prob(I, J\text{ independent})$ be the ordered overlap sum over $s$-subsets of~$U$. By Janson's inequality~\cite{Janson1990},
+\begin{equation}
+\label{eq:janson}
+\Prob\bigl(\alpha(G[U]) < s\bigr) \le \exp\Bigl(-\frac{M^2}{2(M + D)}\Bigr) \le \exp\Bigl(-\frac{1}{2(1/M + D/M^2)}\Bigr).
+\end{equation}
+Write $D/M^2 = \sum_{l=2}^{s-1} \Delta_l$ according to overlap size $l := |I \cap J|$.
+\begin{itemize}[nosep]
+\item For $2 \le l \le s/2$, choosing $l$ shared vertices and bounding the remaining choices gives
+\[
+\Delta_l = \frac{\binom{s}{l}\binom{u - s}{s - l}}{\binom{u}{s}} q^{-\binom{l}{2}} \le \Bigl(\frac{s^2}{u - s}\Bigr)^l q^{-\binom{l}{2}}.
+\]
+The logarithm of this upper bound is convex in~$l$, with values $-2L + O_p(\ln L)$ at $l = 2$ and $-\Omega_p(L^2)$ at $l = \lfloor s/2 \rfloor$ (as $h s/2 = L + o(L)$ and $\ln(s^2/u) = -L + O(\ln L)$). Thus $\sum_{2 \le l \le s/2} \Delta_l \le n^{-2 + o(1)}$.
+\item For $l = s - j > s/2$ ($1 \le j < s/2$), using $hs = (2 + o(1))L$ and $u \le n$,
+\[
+\Delta_{s-j} = M^{-1}\binom{s}{j}\binom{u - s}{j} q^{j(s - (j + 1)/2)} \le M^{-1}\bigl(s n q^{s - (j + 1)/2}\bigr)^j \le M^{-1} n^{(-1/2 + o(1))j},
+\]
+since $q^{s - (j + 1)/2} \le q^{3s/4 + O(1)} = n^{-3/2 + o(1)}$. Summing over $j \ge 1$ gives $O(M^{-1} n^{-1/2 + o(1)}) = o(1/n)$.
+\end{itemize}
+Together with $1/M \le n^{-1}\exp(-\frac{1}{2} L^{3/4}) = o(1/n)$, we obtain $1/M + D/M^2 = o(1/n)$ uniformly over all $u \in [w, n]$ and $U$. By~\eqref{eq:janson}, each failure probability is $\exp(-\omega(n))$, beating $2^n$ in a union bound over all $U \subseteq V$.
+\end{proof}
+
+\begin{lemma}[Deterministic greedy lemmas (L1) and (L2)]
+\label{lem:L1L2}
+Suppose a graph $G$ on $n$ vertices satisfies \textup{(P)}, with $n$ sufficiently large in terms of~$p$.
+\begin{enumerate}[nosep]
+\item[\textup{(L1)}] \emph{Rough greedy.} If $U \subseteq V$ and every $v \in U$ has a list of size at least $|U|/t_0 + w$, then $G[U]$ is list-colourable.
+\item[\textup{(L2)}] \emph{Fine greedy.} There exists $C_3 = C_3(p) > 0$ such that if $U \subseteq V$ has size $s := |U| \ge n/4$ and every $v \in U$ has a list of size at least $s/\gamma + C_3 n/L^2$, then $G[U]$ is list-colourable.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Proof of \textup{(L1)}.} While some colour lies in the lists of at least $w$ uncoloured vertices of~$U$, assign it to an independent $t_0$-set among them (by~(P), as $t(w) \ge t_0$) and remove that colour from all remaining lists. Each step drops $|U|$ by $t_0$ and each remaining list by at most~$1$, preserving the bound $|U_{\mathrm{rem}}|/t_0 + w$. At termination, if $U_{\mathrm{rem}} = \varnothing$ we are finished; otherwise each vertex in $U_{\mathrm{rem}}$ has at least~$w$ options while each remaining colour appears on at most $w - 1$ vertices. For every $Y \subseteq U_{\mathrm{rem}}$, incidence counting gives $w|Y| \le (w - 1)\bigl|\bigcup_{v \in Y} L_{\mathrm{rem}}(v)\bigr|$, so Hall's theorem assigns distinct colours to $U_{\mathrm{rem}}$.
+
+\emph{Proof of \textup{(L2)}.} Set $u_0 := \lceil n/L^3 \rceil$ and $T(u) := t(\lceil (1 - z)u \rceil)$ for real $u \in [u_0, n]$. For large~$n$, $(1 - z)u \ge w$ on $[u_0, n]$ and by~\eqref{eq:tu_bounds}, $T(u) \ge \gamma - a(u)$ where $a(u) := \lambda\ln(n/u) + c_p$ for a fixed constant $c_p > 0$. Since $0 \le a(u) \le \gamma/2$ on $[u_0, n]$ eventually,
+\[
+\frac{1}{T(u)} \le \frac{1}{\gamma} + \frac{a(u)}{\gamma(\gamma - a(u))} \le \frac{1}{\gamma} + \frac{2a(u)}{\gamma^2}.
+\]
+Because $\int_0^n \ln(n/u)\,du = n$, there exists $C_3 = C_3(p) > 0$ such that
+\[
+k^*(s) := \left\lceil u_0 + \int_{u_0}^{s} \frac{du}{T(u)} \right\rceil \le \frac{s}{\gamma} + C_3\frac{n}{L^2}.
+\]
+Begin on \emph{any} subset $U \subseteq V$ of size $s \ge n/4$ with lists of size at least $k^*(s)$. While the remaining vertex count satisfies $r \ge u_0$ and some colour appears on at least $(1 - z)r$ remaining vertices, assign it to an independent $T(r)$-set inside its support (possible by~(P)) and discard that colour. If $r - T(r) \ge u_0$, monotonicity of~$T$ gives $\int_{r - T(r)}^{r} du/T(u) \ge 1$, preserving the list-size bound $u_0 + \int_{u_0}^{r} du/T(u)$. If a step crosses below $u_0$, at least $u_0 - 1$ options remain per vertex, enough to colour the remaining vertices distinctly.
+
+Suppose instead that no such colour exists at some remaining set $U'$ of size $r \ge u_0$. Since $T(u) \le \lambda L$ eventually, each vertex in~$U'$ retains at least $u_0 + \int_{u_0}^{r} du/T(u) \ge r/(\lambda L)$ options; trim every list on~$U'$ to size $a := \lceil r/(\lambda L) \rceil$. Partition each colour's support inside~$U'$ greedily by~(P) into independent $t(w)$-sets and fewer than~$w$ singletons. Each partition has at most
+\[
+\frac{(1 - z)r}{t(w)} + w \le (1 - 0.9z)a
+\]
+parts, because $w/a = O_p(L^{-8})$ and $\ln L/L = o(z)$. Activate each colour independently with probability $\tau := z/4$, and for each active colour pick one of its parts uniformly at random. Each $v \in U'$ is covered with probability at least
+\[
+1 - \Bigl(1 - \frac{\tau}{(1 - 0.9z)a}\Bigr)^a \ge 1 - \exp\Bigl(-\frac{\tau}{1 - 0.9z}\Bigr) \ge \tau\Bigl(1 + \frac{z}{2}\Bigr)
+\]
+for large~$n$ (using $1 - e^{-y} \ge y - y^2/2$). By Chernoff's bound and a union bound over $v \in U'$, the probability that any list loses more than $\tau(1 + z/8)a$ active colours is at most $n\exp(-\Omega(\tau z^2 a)) = o(\tau z)$. By expectation, some admissible outcome covers at least $\tau(1 + z/3)r$ vertices while removing at most $\tau(1 + z/8)a$ options from every list. Resolve ties arbitrarily and discard all active colours. On the uncoloured subset $U'' \subseteq U'$ of size $r'' \le (1 - \tau(1 + z/3))r$, every list keeps at least $(1 - \tau(1 + z/8))a$ colours. Since $r/t(w) = (1 + O_p(\ln L/L))a$, the excess over $r''/t(w)$ is at least
+\[
+a\Bigl(1 - \tau\bigl(1 + \tfrac{1}{8}z\bigr) - \bigl(1 - \tau\bigl(1 + \tfrac{1}{3}z\bigr)\bigr)\bigl(1 + O_p(\ln L/L)\bigr)\Bigr) = a\Bigl(\frac{5}{24}\tau z - O_p\Bigl(\frac{\ln L}{L}\Bigr)\Bigr) > w,
+\]
+as $\tau z = L^{-1/2}/4$ while $w/a = O_p(L^{-8})$. Applying the proof of~(L1) with $t(w)$ in place of~$t_0$ finishes~$U''$. Every support lay inside the current vertex set, so no randomness or special structure of~$U$ was required.
+\end{proof}
+
+\begin{lemma}[Property (Q)]
+\label{lem:Q}
+For every fixed $p \in (0, 1)$, there exists $C_2 = C_2(p) > 0$ such that whp
+\begin{equation}
+\label{eq:propQ}
+\frac{n}{\gamma + L^{-1/2}} \le \chi(G(n, p)) \le \frac{n}{\gamma} + C_2\,\frac{n}{L^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Applying Lemma~\ref{lem:L1L2}(L2) to $U = V$ with identical lists of size $\lceil n/\gamma + C_3 n/L^2 \rceil$ gives the upper bound with $C_2 := C_3 + 1$ (without invoking~(Q)). For the lower bound, set $k_0 := \lfloor n/(\gamma + L^{-1/2}) \rfloor$. Any proper colouring with at most $k_0$ colours refines to an unordered partition of~$V$ into $k_0$ nonempty independent classes. By convexity of $x \mapsto \binom{x}{2}$, the total number of internal pairs is at least $k_0\binom{n/k_0}{2} = \frac{n}{2}(n/k_0 - 1)$, so the expected count $P_{k_0}$ of such partitions satisfies
+\[
+\Exp[P_{k_0}] \le \frac{k_0^n}{k_0!}\exp\Bigl(-\frac{n(n/k_0 - 1)}{\lambda}\Bigr).
+\]
+Since $\ln k_0 = \gamma/\lambda + O_p(\ln L/L)$ and $\ln(k_0!)/n = 1/\lambda + O_p(\ln L/L)$,
+\[
+\frac{1}{n}\ln\Exp[P_{k_0}] \le \frac{\gamma}{\lambda} - \frac{1}{\lambda} - \frac{\gamma + L^{-1/2} - 1}{\lambda} + O_p\Bigl(\frac{\ln L}{L}\Bigr) = -\frac{L^{-1/2}}{\lambda} + O_p\Bigl(\frac{\ln L}{L}\Bigr) \to 0^-,
+\]
+giving $\Exp[P_{k_0}] = o(1)$ and hence $\chi(G) > k_0$ whp.
+\end{proof}
+
+\medskip
+\noindent\textbf{Deterministic setup.}
+Fix a graph~$G$ on $n$ vertices satisfying~(P), (Q), and~(R), with~$n$ sufficiently large in terms of~$p$ and the final constant~$C$ below. Everything in Sections~\ref{sec:rare}--\ref{sec:case2} is deterministic in~$G$ and holds simultaneously for every $k$-list system; there is no union bound over lists. Put
+\[
+e := \left\lceil C\,\frac{n\ln L}{L^3} \right\rceil, \qquad k := \chi(G) + e,
+\]
+and let $\{L(v)\}_{v \in V}$ be an arbitrary assignment of lists of size~$k$. Constants are fixed in the order
+\begin{equation}
+\label{eq:const_order}
+C_1, C_2, C_3, C_5 \;\longrightarrow\; C_4 \;\longrightarrow\; C_6, C_7 \;\longrightarrow\; B_0 \;\longrightarrow\; C_* := 20 \;\longrightarrow\; C_8 \;\longrightarrow\; C \;\longrightarrow\; C_p := C + 1,
+\end{equation}
+and the asymptotic threshold $n \ge n_0(p, C)$ is fixed last.
+
+\begin{remark}[Avoiding (R) by subdividing classes]
+Property~(R) enters only in Section~\ref{sec:case2} to bound the Doob martingale increments of $|R_j|$ by $2\alpha(G) = O_p(L)$. Alternatively, one may work deterministically under~(P) and~(Q) alone by subdividing each optimal class into pieces of size at most $\lceil n^{1/8} \rceil$; this adds $O(n^{7/8}) = o(e)$ pieces, alters the unused-colour mean by $o(e)$ (absorbed in $e/2$), and keeps an $\exp(-\Omega(n^{1/4}))$ permutation tail. We use~(R) below for simplicity.
+\end{remark}
+
+\subsection{Rare-colour closure via historical lists}
+\label{sec:rare}
+
+For each colour~$c$, write $S_c^{\mathrm{orig}} := \{v \in V : c \in L(v)\}$. Start with $X := \varnothing$, and call~$c$ \emph{rare} if $|S_c^{\mathrm{orig}} \setminus X| < w_1$. While some vertex $v \notin X$ has at least $w_1$ currently rare colours in $L(v)$, record its historical rare list
+\[
+\Gamma(v) := \{c \in L(v) : c\text{ is rare immediately before } v\text{ is added to } X\}
+\]
+and add~$v$ to~$X$. Once a colour becomes rare, it remains rare.
+
+\begin{lemma}[Injective colouring of $X$]
+\label{lem:hall}
+The final removed set~$X$ admits an injective proper colouring $v \mapsto c(v) \in \Gamma(v)$ from the finally rare colours.
+\end{lemma}
+
+\begin{proof}
+For each finally rare colour~$c$, let $X_c \subseteq X$ be the deleted set at the moment~$c$ first became rare, measured \emph{before} the next addition. Any $v \in X$ with $c \in \Gamma(v)$ was added at or after that moment, so $v \notin X_c$. Hence
+\[
+\{v \in X : c \in \Gamma(v)\} \subseteq S_c^{\mathrm{orig}} \setminus X_c, \qquad \bigl|S_c^{\mathrm{orig}} \setminus X_c\bigr| \le w_1 - 1.
+\]
+Since $|\Gamma(v)| \ge w_1$ for every $v \in X$, counting incidences $(v, c)$ with $v \in Y$ and $c \in \Gamma(v)$ gives $w_1|Y| \le (w_1 - 1)\bigl|\bigcup_{v \in Y} \Gamma(v)\bigr|$ for every $Y \subseteq X$. Hall's theorem therefore produces an injective colouring of~$X$ from the finally rare colours.
+\end{proof}
+
+\begin{remark}
+Historical lists are required because the degree bound $\le w_1 - 1$ can fail in the original lists restricted to~$X$: at threshold $w_1 = 2$ with $L(v_1) = \{a, b, c\}$ and $L(v_2) = \{c, d\}$, vertex~$v_1$ leaves with $\Gamma(v_1) = \{a, b\}$ and then~$v_2$ leaves with $\Gamma(v_2) = \{c, d\}$, so~$c$ occurs twice originally on~$X$ but once historically.
+\end{remark}
+
+Delete all finally rare colours from the lists on $V' := V \setminus X$, giving reduced lists $L'(v)$. At closure,
+\[
+k - w_1 < |L'(v)| \le k \qquad (v \in V'),
+\]
+every surviving colour~$c$ has support $S_c := \{v \in V' : c \in L'(v)\}$ of size $|S_c| \ge w_1$, and the surviving colours are disjoint from those used on~$X$. Put $n' := |V'|$. If $n' < n/2$, then by~(Q),
+\[
+k - w_1 \ge (1 - o(1))\frac{n}{\gamma} > \Bigl(\frac{1}{2} + o(1)\Bigr)\frac{n}{\gamma} \ge \frac{n'}{t_0} + w,
+\]
+so Lemma~\ref{lem:L1L2}(L1) colours~$V'$. Assume henceforth that $n' \ge n/2$.
+
+Split the surviving colours on~$V'$ into
+\[
+A := \{c : |S_c| \ge n'/4\}, \qquad B := \{c : w_1 \le |S_c| < n'/4\}, \qquad m_B := \frac{1}{n'}\sum_{c \in B} |S_c|.
+\]
+From $n'(k - w_1) \le \sum_{c \in A \cup B} |S_c| \le n' k$ and $n'/4 \le |S_c| \le n'$ on~$A$, we obtain
+\begin{equation}
+\label{eq:A_bounds}
+k - w_1 - m_B \le |A| \le 4k.
+\end{equation}
+
+\subsection{Case 1: large palette excess}
+\label{sec:case1}
+
+Assume in this subsection that $m_B \ge C_6 n/L^2$ or $|A| \ge k + C_7 n/L^2$. Set $\kappa := 1/100$, $a := n^{3/4}$, and $C_5 := C_1 + \lambda\ln 10$. Fix $C_4 > 0$ satisfying
+\begin{equation}
+\label{eq:C4_choice}
+\frac{C_4}{\lambda} > C_3 + \frac{2}{\lambda^2} + 1,
+\end{equation}
+and set the coverage target $H^* := \kappa k\gamma + C_4 n/L$. Put each surviving colour in $A \cup B$ into a random set~$Q$ independently with probability~$\kappa$. We claim that with probability $1 - o(1)$,
+\begin{enumerate}[label=\textup{(S\arabic*)},nosep]
+\item $|L'(v) \cap Q| \le \kappa k + a$ for every $v \in V'$;
+\item $|A \cap Q| \ge \kappa|A| - a$;
+\item $\sum_{c \in B \cap Q} |S_c| \ge 0.99\,\kappa n' m_B$ whenever $m_B \ge C_6 n/L^2$.
+\end{enumerate}
+For (S1) and (S2), $|L'(v)| \le k$ and $|A| \le 4k$, so Hoeffding's bound yields failure probability at most $(n + 1)\exp(-\Omega(a^2/k)) = (n + 1)\exp(-\Omega_p(\sqrt{n}L)) = o(1)$. For (S3), dividing each summand by $n'/4$ gives independent $[0, 1]$-valued variables of total mean $4\kappa m_B$, so Chernoff's lower tail at relative deviation $0.01$ fails with probability at most $\exp(-(0.01)^2 \cdot 4\kappa m_B/2) = \exp(-\Omega_p(n/L^2)) = o(1)$. Fix a subset~$Q$ satisfying (S1)--(S3).
+
+Process the colours of $B \cap Q$ first, then those of $A \cap Q$. For each colour~$c$, if its uncoloured support in~$V'$ has size $u \ge w$, assign~$c$ to an independent $t(u)$-set there (valid by~(P)); otherwise declare~$c$ \emph{failed} and discard it. Stop as soon as the number~$H$ of coloured vertices reaches at least~$H^*$.
+
+By~(Q), once $e \le n/L^2$ we have $\gamma k/n = 1 + O_p(1/L)$, so $H^* + t(n) \le \kappa k\gamma + C_4 n/L + 1.1\gamma \le 0.011 n$ eventually. Thus every colour in $A \cap Q$ still has at least $n'/4 - 0.011n \ge n/8 - 0.011n > 0.1n$ uncoloured vertices when processed; by~(P) and~\eqref{eq:tu_bounds}, it never fails and covers at least $\gamma - C_1 - \lambda\ln 10 = \gamma - C_5$ vertices.
+
+\begin{lemma}[Target reached in Case 1]
+\label{lem:case1}
+For sufficiently large $C_6, C_7$ depending only on $p, C_4, C_5$ (and independent of~$C$), the procedure reaches $H \ge H^*$ whenever $m_B \ge C_6 n/L^2$ or $|A| \ge k + C_7 n/L^2$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that $Q$ is exhausted with $H < H^*$.
+
+\emph{Branch \textup{(a)}: $m_B \ge C_6 n/L^2$.} Let $X_B$ count the successful colours in $B \cap Q$, and let~$Z$ be the vertices they colour, so $|Z| \le t(n) X_B \le 1.1\gamma X_B$. Because $B \cap Q$ runs first, every failed colour $c \in B \cap Q$ had fewer than~$w$ vertices outside~$Z$ when processed, giving $|S_c \setminus Z| < w \le 2L^{-7}|S_c|$ (as $|S_c| \ge w_1$ and $w/w_1 \le 2L^{-7}$). Counting incidences on~$Z$ via~(S1),
+\[
+(1 - 2L^{-7})\sum_{\text{fail}} |S_c| \le \sum_{v \in Z} |L'(v) \cap Q| \le 1.1\gamma X_B(\kappa k + a).
+\]
+Dividing by $n' \ge n/2$, the right-hand coefficient of $X_B$ is at most $2.2(0.01\,\gamma k/n + \gamma n^{-1/4}) = 0.022 + o(1) \le 0.024$. Since each successful colour in $B \cap Q$ has original support $< n'/4$, combining with~(S3) gives
+\[
+0.99\,\kappa m_B \le \Bigl(0.25 + \frac{0.024}{1 - 2L^{-7}}\Bigr) X_B \le 0.275\,X_B,
+\]
+whence $X_B \ge 3.6\,\kappa m_B$. Using $t_0 \ge 0.9\gamma$ ($3.6 \times 0.9 = 3.24 > 3.1$),~\eqref{eq:A_bounds}, and~(S2),
+\begin{align*}
+H &\ge 3.1\,\kappa m_B\gamma + (\kappa|A| - a)(\gamma - C_5) \\
+  &\ge \kappa k\gamma + 2.1\,\kappa m_B\gamma - \kappa w_1\gamma - 4\kappa k C_5 - a\gamma
+   \ge \kappa k\gamma + 2\kappa m_B\gamma - O_p(n/L).
+\end{align*}
+(This holds even if $\kappa|A| - a < 0$.) As $m_B\gamma \ge C_6\lambda(1 - o(1)) n/L$, taking $C_6$ large in terms of $C_4, C_5, p$ gives $H \ge H^*$, a contradiction.
+
+\emph{Branch \textup{(b)}: $|A| \ge k + C_7 n/L^2$.} Counting only colours in $A \cap Q$ and using $\gamma - C_5 \ge \gamma/2$,
+\[
+H \ge \Bigl(\kappa k + \kappa C_7\frac{n}{L^2} - a\Bigr)(\gamma - C_5) \ge \kappa k\gamma + \frac{1}{2}\kappa C_7\gamma\frac{n}{L^2} - O_p\Bigl(\frac{n}{L}\Bigr) \ge H^*
+\]
+for $C_7$ large in terms of $C_4, C_5, p$, again a contradiction.
+\end{proof}
+
+\noindent\textbf{Finish of Case 1.} Delete all of~$Q$ from the uncoloured set $U := V' \setminus (\text{coloured})$. We have $s := |U| = n' - H \in [0.489 n, n - H^*]$, so $s \ge n/4$, and every $v \in U$ keeps at least $k - \kappa k - w_1 - a$ colours by~(S1). By~(Q), $n/\gamma \le \chi(G)(1 + L^{-1/2}/\gamma) \le k + 2n/\gamma^2$, so
+\[
+\frac{s}{\gamma} + C_3\frac{n}{L^2} \le \frac{n - H^*}{\gamma} + C_3\frac{n}{L^2} \le k - \kappa k + \frac{2n}{\gamma^2} + C_3\frac{n}{L^2} - \frac{C_4 n}{\gamma L}.
+\]
+By~\eqref{eq:C4_choice}, $\frac{C_4 n}{\gamma L} - \frac{2n}{\gamma^2} - C_3\frac{n}{L^2} \ge (1 - o(1))\frac{n}{L^2} > w_1 + a$, so Lemma~\ref{lem:L1L2}(L2) finishes~$U$ using colours disjoint from~$Q$ and from those used on~$X$.
+
+\subsection{Case 2: near-coincident lists}
+\label{sec:case2}
+
+Assume now that $m_B < C_6 n/L^2$ and $|A| < k + C_7 n/L^2$. Set $g := \lceil C_7 n/L^2 \rceil$ and $N := k + g$. Pad~$A$ with $N - |A| > 0$ dummy colours (present in no list) to obtain a palette $A^+$ of size~$N$. Fix an optimal colouring of~$G$ with $\chi := \chi(G)$ colour classes, restrict each class to~$V'$ (keeping all $\chi$ slots even if some restricted classes are empty), and assign the $\chi$ slots to distinct colours of~$A^+$ via a uniformly random injection. Colour $v \in V'$ with its class's assigned colour if that colour lies in $L'(v)$; let $R \subseteq V'$ be the uncoloured set. Declare every assigned colour of~$A^+$ \emph{spent} even if it colours no vertex of~$V'$, so the unassigned part of~$A^+$ is a uniform $(g + e)$-subset of~$A^+$.
+
+For each $v \in V'$, write
+\[
+b_v := |L'(v) \cap B|, \qquad r_v := k - |L'(v)| \in [0, w_1], \qquad d_v := N - |L'(v) \cap A| = g + b_v + r_v.
+\]
+Let $\ell_v$ be the number of unspent colours in $L'(v)$ (all $b_v$ colours of $L'(v) \cap B$ are unspent deterministically, and dummy colours belong to no list). By uniformity of the injection,
+\begin{equation}
+\label{eq:exact_laws}
+\Prob(v \in R) = \frac{d_v}{N}, \qquad \ell_v \overset{d}{=} b_v + \Hypergeom(N, N - d_v, g + e),
+\end{equation}
+where the parameters are population size, marked count, and sample size. Hence
+\begin{equation}
+\label{eq:E_ell}
+\Exp[\ell_v] = b_v + \frac{(N - d_v)(g + e)}{N} = d_v + e - r_v - \frac{d_v(g + e)}{N}.
+\end{equation}
+Both a vertex's miss probability and its spare-colour supply are controlled by the same quantity~$d_v$.
+
+\medskip
+\noindent\textbf{Levels and concentration.}
+Set $\eta := \ln L/L$ and $D_j := (1 + \eta)^j g$ for $j \ge 0$, and partition~$V'$ into levels $V_j := \{v \in V' : D_j \le d_v < D_{j+1}\}$ of relative size $x_j := |V_j|/n'$. Since $g \le d_v \le N$, $N/g = \Theta_p(L)$, and $\ln(1 + \eta) = (1 - o(1))\ln L/L$, the number~$J$ of nonempty (indeed candidate) levels satisfies $J \le 2L$ eventually. Put $R_j := R \cap V_j$.
+
+Set $B_0 := (\lambda + 1)(C_7 + 2)$, which depends only on $p$ and $C_7$ (not on~$C$). For any fixed~$C$, once~$n$ is large enough that $g + e \le (C_7 + 2)n/L^2$ and $N \ge n/(\gamma + 1) \ge n/((\lambda + 1)L)$, we have $(g + e)/N \le B_0/L$. We verify that with probability $1 - o(1)$ over the injection, simultaneously for all nonempty levels~$j$ and all $v \in V_j$,
+\begin{equation}
+\label{eq:case2_conc}
+\ell_v \ge \Bigl(1 - \frac{B_0}{L}\Bigr)\Bigl(D_j + \frac{e}{2}\Bigr), \qquad |R_j| \le \frac{x_j n'(1 + \eta)D_j}{N} + a,
+\end{equation}
+where $a = n^{3/4}$.
+\begin{itemize}[nosep]
+\item For $\ell_v$, Hoeffding's tail bound for sampling without replacement (valid also at the deterministic extremes $N - d_v \in \{0, N\}$) gives $\Prob(\ell_v < \Exp[\ell_v] - a) \le \exp(-2a^2/(g + e)) = \exp(-\Omega_p(\sqrt{n}L^2))$. Since $r_v + a \le w_1 + a \le e/2$ eventually and $d_v \ge D_j$ on $V_j$,~\eqref{eq:E_ell} yields
+\[
+\Exp[\ell_v] - a \ge \Bigl(1 - \frac{B_0}{L}\Bigr)D_j + e - w_1 - a \ge \Bigl(1 - \frac{B_0}{L}\Bigr)\Bigl(D_j + \frac{e}{2}\Bigr).
+\]
+A union bound over $v \in V'$ holds unconditionally, without conditioning on $v \in R$.
+\item For $|R_j|$,~\eqref{eq:exact_laws} gives $\Exp|R_j| = \sum_{v \in V_j} d_v/N \le x_j n'(1 + \eta)D_j/N$. Expose the injection as the first $\chi$ entries of a uniform permutation of~$A^+$. Coupling two choices at one step by a transposition changes the colours of at most two colour classes of~$G$, so by~(R) the Doob increments of $|R_j|$ have magnitude at most $2\alpha(G)$. Azuma's inequality gives
+\[
+\Prob\bigl(|R_j| - \Exp|R_j| > a\bigr) \le \exp\Bigl(-\frac{a^2}{8N\alpha(G)^2}\Bigr) = \exp\Bigl(-\Omega_p\Bigl(\frac{\sqrt{n}}{L}\Bigr)\Bigr),
+\]
+using $N = \Theta_p(n/L)$ and $\alpha(G) = O_p(L)$. A union bound over the at most $2L$ levels gives~\eqref{eq:case2_conc}.
+\end{itemize}
+Fix an injection satisfying~\eqref{eq:case2_conc}.
+
+\medskip
+\noindent\textbf{Palette splitting.}
+Choose
+\[
+C_* := 20, \qquad C_8 := C_7 + 2C_6 + 2, \qquad C := 16 C_* C_8 = 320 C_8,
+\]
+respecting~\eqref{eq:const_order}. Independently assign each unspent colour (in~$B$ and unassigned~$A^+$) to nonempty level~$j$ with probability
+\[
+\pi_j := x_j(1 + C_*\eta)\frac{D_j}{D_j + e/2} + L^{-4} \qquad (x_j > 0),
+\]
+discarding it with the remaining probability.
+
+\begin{lemma}[Budget feasibility and per-level completion]
+\label{lem:case2_split}
+For sufficiently large~$n$:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item $\sum_{x_j > 0} \pi_j < 1$;
+\item with probability $1 - o(1)$ over the palette split, every $v \in R_j$ receives at least $|R_j|/t_0 + w$ private colours assigned to level~$j$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Part \textup{(a)}.} Since $\frac{1}{n'}\sum_{v \in V'} b_v = m_B < C_6 n/L^2$, Markov's inequality implies that at least half of~$V'$ has $b_v \le 2C_6 n/L^2$, hence $D_j \le d_v = g + b_v + r_v \le C_8 n/L^2$. For our fixed~$C$, eventually $e/2 \le C_8 n/L^2$, so
+\[
+S_0 := \sum_{x_j > 0} x_j\frac{e/2}{D_j + e/2} \ge \frac{1}{2}\cdot\frac{e/2}{2C_8 n/L^2} \ge \frac{C}{8C_8}\,\eta \ge 2C_*\eta.
+\]
+Using $\sum_{x_j > 0} x_j = 1$ and $J \le 2L$, we obtain $\sum_{x_j > 0} \pi_j = (1 + C_*\eta)(1 - S_0) + J L^{-4} \le 1 - C_*\eta + 2L^{-3} < 1$.
+
+\emph{Part \textup{(b)}.} Given the fixed injection, the number $\tilde\ell_v$ of unspent colours in $L'(v)$ assigned to level~$j$ is $\Bin(\ell_v, \pi_j)$. Since $\pi_j \ge L^{-4}$ and $\ell_v \ge (1 - o(1))g = \Omega_p(n/L^2)$, we have $\pi_j\ell_v = \Omega_p(n/L^6)$. By Chernoff's bound at relative error $L^{-3}$, $\Prob(\tilde\ell_v < (1 - L^{-3})\pi_j\ell_v) \le \exp(-\Omega_p(n/L^{12})) = o(1/n)$, so simultaneously for every~$j$ and $v \in R_j$,
+\[
+\tilde\ell_v \ge (1 - L^{-3})\pi_j\ell_v \ge (1 - L^{-3})(1 + C_*\eta)\Bigl(1 - \frac{B_0}{L}\Bigr) x_j D_j + (1 - L^{-3})L^{-4}\ell_v.
+\]
+By~(Q) and $t_0 = \lfloor \gamma - 13\lambda\ln L \rfloor$,
+\[
+\frac{n'}{N t_0} \le \frac{n}{N t_0} \le \frac{\gamma + 1}{\gamma - 13\lambda\ln L - 1} = 1 + (13 + o(1))\eta.
+\]
+Since $C_* = 20$ while $(1 + \eta)n'/(N t_0) = 1 + (14 + o(1))\eta$ and $B_0/L + L^{-3} = o(\eta)$, for all large~$n$ (retaining the $(1 - L^{-3})$ concentration factor),
+\[
+(1 - L^{-3})(1 + 20\eta)\Bigl(1 - \frac{B_0}{L}\Bigr) \ge (1 + \eta)\frac{n'}{N t_0}.
+\]
+The additive term satisfies $(1 - L^{-3})L^{-4}\ell_v = \Omega_p(n/L^6) \ge 2w \ge w + a/t_0$. Combining with~\eqref{eq:case2_conc} yields $\tilde\ell_v \ge x_j n'(1 + \eta)D_j/(N t_0) + w + a/t_0 \ge |R_j|/t_0 + w$.
+\end{proof}
+
+By Lemma~\ref{lem:case2_split}, some palette split gives every $v \in R_j$ at least $|R_j|/t_0 + w$ private colours for level~$j$, and Lemma~\ref{lem:L1L2}(L1) colours each $G[R_j]$ from its own palette. The palettes for distinct levels~$j$, for the optimal classes on $V' \setminus R$, and for~$X$ are pairwise disjoint, completing a valid list colouring of~$G$. Setting $C_p := C + 1$ to absorb the ceiling in~$e$ proves Theorem~\ref{thm:choicegap}. \qed
+
+\subsection{Proof of Proposition~\ref{prop:barrier}}
+\label{sec:barrier}
+
+Fix $C, C_7 > 0$, set $e := \lceil C n/L^3 \rceil$, $g := \lceil C_7 n/L^2 \rceil$, $k := \chi(G) + e$, $N := k + g$, and fix an optimal proper colouring of~$G$ chosen from~$G$ alone. Conditionally on~$G$, give each $v \in V$ an independent uniformly random $k$-subset $L(v)$ of $N - 1$ real colours. By Chernoff's bound and a union bound over the $N - 1$ colours, whp every real colour occurs at least $n/4$ times (its mean is $nk/(N - 1) = (1 - o(1))n$). On this event, $X = B = \varnothing$, $|A| = N - 1 < k + C_7 n/L^2$, the Case~2 padding adds one dummy colour to form~$A^+$ of size~$N$, and every vertex has $d_v = g$.
+
+Generate the uniform random injection of the $\chi(G)$ optimal classes into~$A^+$ before conditioning the lists on that support event. Conditionally on~$G$ and the injection, real-assigned vertices miss independently with probability
+\[
+\rho := \frac{g - 1}{N - 1} = \frac{g}{n}\bigl(\gamma + O_p(1)\bigr)
+\]
+on~(Q), while dummy-assigned vertices always miss. Pick a fixed $B_p > 0$ so that $\rho_0 := g(\gamma - B_p)/n \le \rho$ on~(Q) for large~$n$. Draw i.i.d.\ $\mathrm{Unif}[0, 1]$ variables $\{U_v\}_{v \in V}$ independent of~$G$ and the injection, couple each real-assigned vertex's miss indicator to $\{U_v \le \rho\}$, and sample each vertex's $k$-list conditionally on its miss indicator (preserving the joint law). Let $T := \{v \in V : U_v \le \rho_0\}$. Then $T$ is independent of~$G$ and $T \subseteq R$ whenever~(Q) holds. Intersect afterward with the high-probability support event.
+
+Whp $|T| \ge g(\gamma - B_p - 1)$ and $|T| = \Theta_p(n/L)$. Conditionally on~$T$, $G[T] \sim G(|T|, p)$, so the first-moment bound for independent sets (cf.~\eqref{eq:stirlingM}) gives $\alpha(G[T]) \le \gamma(|T|) + O_p(1) = \gamma - \lambda\ln L + O_p(1)$ whp. Hence
+\[
+\chi(G[R]) \ge \chi(G[T]) \ge \frac{|T|}{\alpha(G[T])} \ge \frac{g(\gamma - B_p - 1)}{\gamma - \lambda\ln L + O_p(1)} = g\Bigl(1 + (1 - o(1))\frac{\ln L}{L}\Bigr) > g + e,
+\]
+since $e = O_p(n/L^3) = o(g\ln L/L)$.
+
+Recovering assigned colours that coloured no vertices cannot make up the gap. Singleton classes of an optimal colouring form a clique and therefore number at most $\omega(G) = O_p(L)$ whp. Excluding the at most one dummy-assigned class, each nonsingleton class has size at least~$2$, so conditionally on~$G$ and the injection, the expected count of completely missed nonsingleton classes is at most $\chi(G)\rho^2 = O_p(n/L^3)$, which is $o(g\ln L/L)$ whp by Markov's inequality. Averaging over the random list system shows that whp over~$G$, some deterministic admissible $k$-list system incurs this deficit with probability $1 - o(1)$ over the uniform injection. \qed
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:dpconst} (Sharpened DP Constant)}
+\label{sec:dpconst}
+% =====================================================================
+
+Theorem~\ref{thm:dpconst} re-optimizes the entropy-and-sampling proof of Chen, Liu, and Yan~\cite[\S\S3--5]{ChenLiuYan2026} (specifically Proposition~3.1, Lemmas~4.2--4.4, and~\S5 / Lemma~5.1 of \texttt{arXiv:2612.27872v2}). We keep their notation: $H$ is the $k$-fold cover over $G = G(n, p)$, $A$ is the adjacency matrix of~$H$, $\pi(i)$ is the base vertex of colour copy~$i$, $L(v) = \pi^{-1}(v)$ has size~$k$, weights satisfy $w_i \in [0, R/n]$, $W_v := \sum_{i \in L(v)} w_i$, $S := \sum_i w_i$, adjustments $f$ have entries $f_{iz} \in \{0, 1, -b\}$ with $b = p/q$, and colour copy~$Z$ is chosen with probability $w_z/S$.
+
+\subsection{Parameters and potential invariant}
+\label{sec:dp_params}
+
+Fix $\varepsilon > 0$ and set
+\[
+R := n^{1/25}, \qquad k := \left\lceil \frac{(4h + \varepsilon)n}{\ln R} \right\rceil, \qquad D := \ln\frac{kR}{n}, \qquad g_0 := \frac{k}{2pn}, \qquad \lambda_0 := K\ln n,
+\]
+with $K > \max\{4, 8(4h + \varepsilon)/\varepsilon\}$. Then $1/k < R/n$, $k \le n$ eventually, $D = \ln R - \ln\ln R + \ln(4h + \varepsilon) + o(1) \sim \ln R$, and $D g_0 \to (4h + \varepsilon)/(2p)$. Define
+\[
+Q_v := \sum_{i \in L(v)} \Bigl(q(w_i) - g_0\sum_{j \in N_H(i)} w_i w_j\Bigr), \qquad q(t) := \frac{t}{D}\ln\frac{R}{nt}, \qquad \Phi := \sum_{v \in T} e^{-\lambda_0 Q_v},
+\]
+where $T$ is the current uncoloured set. (The source~\cite{ChenLiuYan2026} uses $k/(8n)$ for $g_0$ and $R = n^{1/100}$.)
+
+With uniform initial weights $w_i = 1/k$, we have $q(1/k) = 1/k$, and since $\Delta(G) \le (1 + o(1))pn$ whp, the matching mass incident with any list is at most $\Delta(G)/k$, so $Q_v \ge 1 - g_0\Delta(G)/k \ge 1/2 - o(1)$. While $\Phi$ does not increase above $n\exp(-\lambda_0(1/2 - o(1)))$, every $v \in T$ maintains $Q_v \ge 1/2 - 1/K - o(1)$. Maximizing $t\ln(1/(kt))/D$ over $t > 0$ yields $q(t) - t \le 1/(ekD)$ (where $e$ is Euler's number), so $W_v \ge Q_v - 1/(eD) \ge \omega := 1/2 - 2/K > 0$, and hence $\omega|T| \le S \le kR \le nR$. This replaces the $5/8$ score bound and $S \ge |T|/2$ throughout~\cite[\S\S3--5]{ChenLiuYan2026}.
+
+\subsection{Sharp entropy loss and deterministic threshold}
+\label{sec:dp_entropy}
+
+Fix $i$ with $w_i > 0$, put $c_i := 1 - \Exp[f_{iZ}]$, $Y_i := (1 - f_{iZ})/c_i$, and write
+\[
+P_A := \Prob(f_{iZ} = 1) = \Exp[A_{iZ}], \qquad P_- := \Prob(f_{iZ} = -b), \qquad x := \Exp[f_{iZ}] = P_A - b P_-.
+\]
+Set $a_0 := (1 + b)h = h/q$ and $\kappa_0 := a_0 - b = (h - p)/q > 0$ (positive because $h > p$). Under a deterministic $O_p(R)$ bound on nonzero entries of~$f$ per list in every row and column (checked below), $\Exp|f_{iZ}| = O_p(|T|R^2/(nS)) = O_p(R^2/n)$, so $|x| = O_p(R^2/n)$.
+
+\begin{lemma}[Sharp entropy expansion, replacing the first half of {\cite[Lemma~4.2]{ChenLiuYan2026}}]
+\label{lem:entropy}
+We have $q(w_i) - \Exp[q(w_i Y_i)] = \frac{w_i}{D}\Exp[Y_i\ln Y_i]$, together with
+\begin{align}
+\Exp[Y_i\ln Y_i] &= \frac{a_0 P_-}{1 - x} - \ln(1 - x), \label{eq:ent_exact}\\
+\bigl|\Exp[Y_i\ln Y_i] - (P_A + \kappa_0 P_-)\bigr| &\le \frac{x^2/2 + a_0 P_- |x|}{1 - |x|} = O_p\Bigl(\frac{R^2}{n}\Bigr)(P_A + \kappa_0 P_-), \label{eq:ent_err}\\
+P_A + \kappa_0 P_- &= \frac{h}{p}\,\Exp[A_{iZ}] - \frac{\kappa_0}{b}\,\Exp[f_{iZ}]. \label{eq:ent_lin}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Since $\Exp[Y_i] = 1$, direct substitution yields $q(w_i) - \Exp[q(w_i Y_i)] = \frac{w_i}{D}\Exp[Y_i\ln Y_i]$ (including $w_i = 0$ by continuity). Summing over $f_{iZ} \in \{1, -b, 0\}$ using $0\ln 0 = 0$, $\ln(1 + b) = h$, and $(1 + b)P_- + (1 - P_A - P_-) = 1 - x$ gives~\eqref{eq:ent_exact}. Writing $P_A + \kappa_0 P_- = x + a_0 P_-$ and subtracting gives
+\[
+\Bigl|\frac{a_0 P_-}{1 - x} - \ln(1 - x) - (x + a_0 P_-)\Bigr| \le \frac{a_0 P_- |x|}{1 - |x|} + \sum_{m \ge 2} \frac{|x|^m}{m} \le \frac{x^2/2 + a_0 P_- |x|}{1 - |x|}.
+\]
+Because $|x| \le P_A + bP_- \le \max(1, b/\kappa_0)(P_A + \kappa_0 P_-)$ and $|x| = O_p(R^2/n)$, both terms are $O_p(R^2/n)(P_A + \kappa_0 P_-)$ (including at $P_A = P_- = 0$). Finally, $x = P_A - bP_-$ and $1 + \kappa_0/b = a_0/b = h/p$ give~\eqref{eq:ent_lin}.
+\end{proof}
+
+Set $\delta_n := R^{-1}$. Since $O_p(R^2/n) = o(R^{-1})$ (as $R^3 = n^{3/25} = o(n)$), Lemma~\ref{lem:entropy} supplies one common deterministic upper multiplier $1 + \delta_n$ on the nonnegative quantity $P_A + \kappa_0 P_-$ across all rows and states for large~$n$. Define the deterministic threshold
+\begin{equation}
+\label{eq:varsigma}
+\varsigma := \frac{(1 + \delta_n)\kappa_0}{b D g_0} \longrightarrow \frac{2p\kappa_0}{b(4h + \varepsilon)} > 0.
+\end{equation}
+Using one deterministic factor $1 + \delta_n$ accommodates either sign of $\Exp[f_{iZ}]$, avoids circularity with the locality bound, and keeps the approximating family independent of~$G$.
+
+\subsection{Cancellation, minimization, sampling, and potential step}
+\label{sec:dp_sampling}
+
+\emph{Cancellation.} For every $ij \in E(H)$,
+\[
+\Exp[Y_i Y_j] - 1 = \frac{\Exp[f_{iZ} f_{jZ}] - \Exp[f_{iZ}]\Exp[f_{jZ}]}{c_i c_j} = \Exp[f_{iZ} f_{jZ}] + O_p\Bigl(\frac{R^4}{n^2}\Bigr),
+\]
+whose error after multiplying by $S \le nR$ is $O_p(R^5/n) = o(1)$. Deleting the list $\pi(Z)$ subtracts the event $\pi(Z) = \pi(j)$ (where $f_{jZ} = 0$ and $f_{iZ} = \bfone_{Z = j}$), contributing $(W_{\pi(j)} - w_j)/(S c_i c_j) \ge (\omega - o(1))/S$. Summing over $j \in N_H(i)$ produces a deletion gain of at least $g_0(\omega - o(1))w_i \Exp[A_{iZ}]$. Since
+\[
+\lim_{n \to \infty} g_0 D\omega = \frac{h + \varepsilon/4 - (4h + \varepsilon)/K}{p} > \frac{h + \varepsilon/8}{p} > \frac{h}{p}
+\]
+by $K > 8(4h + \varepsilon)/\varepsilon$, the deletion gain cancels the entire $\frac{1 + \delta_n}{D}\frac{h}{p} w_i\Exp[A_{iZ}]$ entropy loss for large~$n$, leaving
+\begin{equation}
+\label{eq:score_drift}
+Q_v - \Exp[\widehat{Q}_v] \le \frac{g_0}{S}\sum_{i \in L(v),\, z} w_i w_z f_{iz} h_{iz}, \qquad h_{iz} := \sum_j A_{ij} w_j f_{jz} - \varsigma.
+\end{equation}
+This is~\cite[Lemma~4.2]{ChenLiuYan2026} with $1/6$ replaced by the deterministic positive~$\varsigma$ of~\eqref{eq:varsigma}.
+
+\emph{Variation, minimization, and splitting (\cite[Lemmas~4.3--4.4]{ChenLiuYan2026}).} Replacing $k/(8n)$ by $g_0 = O_p(1)$ preserves weight clipping ($q(t) < 0$ above $R/n$ and zeroing a weight lowers conflicts). For each~$z$, minimize $\frac{1}{2}\sum_{i,j} A_{ij} w_i w_j f_{iz} f_{jz} - \varsigma\sum_i w_i f_{iz}$ over allowed columns, freezing zero-weight rows at~$A_{iz}$. Let $\varsigma_0 := \frac{1}{2}\lim \varsigma > 0$. Since $h_{iz} \le C_{iz} - \varsigma$ where $C_{iz} := \sum_j A_{ij} w_j A_{jz}$, setting $f_{iz} = -b$ requires $C_{iz} \ge \varsigma \ge \varsigma_0$. Because $\sum_{i \in L(v)} C_{iz} \le R$ and~$C$ is symmetric, both row and column nonzero counts per list are at most $1 + R/\varsigma_0 = O_p(R)$, verifying locality without circularity. Total absolute weight and entropy changes per list are then $O_p(R^3/n)$, matching changes are $O_p(R^4/n^2)$, and the deleted matching costs $O_p(R^2/n)$, giving score variation $O_p(R^4/n) = O_p(n^{-21/25}) \le n^{-2/3}$ (as $4/25 < 1/3$). On nonedges the minimizer yields $w_i f_{iz} h_{iz} = -b w_i (h_{iz})_+$ across distinct lists; on edges the upper bound uses sign $+1$; same-list terms vanish; and the splitter $(h_{iz})_+/\max(C_{iz}, \varsigma) \in [0, 1]$ recovers $(h_{iz})_+$ upon multiplying by~$C_{iz}$.
+
+\emph{Sampling and graph uniformity (\cite[\S5 / Lemma~5.1]{ChenLiuYan2026}).} Take $m := \lceil R^{13} \rceil$ samples in place of $\lceil\sqrt{n}\rceil$. The splitter is $(1/\varsigma_0)$-Lipschitz in the sum metric, and recording one neighbour label per row and $O_p(R)$ labels and signs per column takes $O_p(nR\ln n)$ bits per sample. The expected $L^1$ error is $O_p(n^2 R/\sqrt{m}) = O_p(n^2/R^{11/2}) = o(n^2/R^5)$. Including the $4^n$ row and column subsets, the approximating family has $\exp(O_p(n R^{14}\ln n)) = \exp(n^{39/25 + o(1)})$ members. Grouping both orientations gives independent centred variables with bounded coefficients, so Hoeffding's tail at deviation $n^2/(2R^5)$ has probability
+\[
+\exp\Bigl(-\Omega_p\Bigl(\frac{n^2}{R^{10}}\Bigr)\Bigr) = \exp\bigl(-\Omega_p(n^{40/25})\bigr),
+\]
+beating the family size because $39/25 < 40/25$. Row and column thinning with probabilities $n w_i/R$ multiplies the threshold $n^2/R^5$ by $(R/n)^2 = R^{-3}$, establishing Lemma~4.4 of~\cite{ChenLiuYan2026} simultaneously over all covers, adjustments, and weights (with $g_0 \le 1$ eventually).
+
+\emph{Potential step (\cite[Proposition~3.1]{ChenLiuYan2026}).} Put $M := \max_{v \in T} e^{-\lambda_0 Q_v}$. If $M \ge 2\lambda_0 R\Phi/n$, deleting a maximizing list and zeroing its cover neighbours yields $\Phi' \le e^{\lambda_0 R/n}(\Phi - M) \le \Phi$. Otherwise the Taylor errors are bounded by $2\lambda_0^2 \Phi/(n R^2)$ and $O_p(\lambda_0^2 n^{-4/3})\Phi$. Relative to the deletion saving $\Omega_p(\Phi/S) \ge \Omega_p(\Phi/(nR))$, these are $O_p(\lambda_0^2/R)$ and $O_p(\lambda_0^2 R/n^{1/3})$, both $o(1)$ since $\lambda_0 = O_p(\ln n)$ and $R = n^{1/25}$. A nonincreasing step therefore exists until completion, giving $\chiDP(G) \le k = (25(4h + \varepsilon) + o(1)) n/\ln n$ whp for every fixed $\varepsilon > 0$. Diagonalizing $\varepsilon = \varepsilon(n) \to 0$ and using $\chi(G) = (1 + o(1))hn/(2\ln n)$ gives Theorem~\ref{thm:dpconst}. \qed
+
+% =====================================================================
+\section{Proof of Theorem~\ref{thm:jensen} (Labelled First-Moment Barrier)}
+\label{sec:jensen}
+% =====================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:jensen}]
+Fix a deterministic integer $k \ge 1$ and condition on any realized $k$-fold cover $\calH$ of $K_n$ independent of~$G$. For $\phi \in [k]^V$, let $X(\phi)$ count the unordered pairs $uv \in \binom{V}{2}$ on which $(\phi(u), \phi(v))$ is forbidden in~$\calH$. Conditionally on~$\calH$, $\Prob_G(\phi\text{ valid}) = q^{X(\phi)}$. Each matching of~$\calH$ forbids at most~$k$ of the $k^2$ ordered label pairs, so under a uniform $\phi \in [k]^V$ each pair is forbidden with probability at most $1/k$, giving $\Exp_\phi[X(\phi)] \le \binom{n}{2}/k$. Since $x \mapsto q^x$ is convex and decreasing, Jensen's inequality gives
+\[
+\Exp_G[Z \mid \calH] = k^n \Exp_\phi\bigl[q^{X(\phi)}\bigr] \ge k^n q^{\Exp_\phi[X(\phi)]} \ge k^n q^{\binom{n}{2}/k}.
+\]
+Averaging over~$\calH$ gives~\eqref{eq:jensen}. If $\Exp[Z] < 1$, taking logarithms and using $h = 2/\lambda$ yields
+\begin{equation}
+\label{eq:k_lt_r}
+\lambda k\ln k < n - 1 < n = \lambda r\ln r,
+\end{equation}
+which forces $k < r$ since $x \mapsto x\ln x$ is strictly increasing on $[1, \infty)$.
+
+For~\eqref{eq:chi_sep}, fix $0 < c < c' < 1/(2\lambda^2)$ and set $K := \lfloor r + c' n\ln L/L^3 \rfloor$ and $m := n/K$. Since $r = (1 + o(1)) n/(\lambda L)$, we have $K > r$ for large~$n$ and $m = (1 + o(1))\lambda L$. Let $P_K$ count unordered proper partitions of~$V$ into~$K$ nonempty independent classes. Expanding the internal edge count of a uniform assignment $\phi \in [K]^V$ with occupancy vector $(X_1, \dots, X_K) \sim \operatorname{Mult}(n; 1/K, \dots, 1/K)$ via
+\[
+\sum_{i=1}^{K} \binom{X_i}{2} = \frac{n^2}{2K} - \frac{n}{2} + \frac{1}{2}\sum_{i=1}^{K} (X_i - m)^2
+\]
+and dropping the nonemptiness indicator yields
+\begin{equation}
+\label{eq:EPK}
+\Exp[P_K] \le \frac{K^n}{K!}\exp\Bigl(-\frac{n^2}{\lambda K} + \frac{n}{\lambda}\Bigr)\Exp\Bigl[\exp\Bigl(-\frac{1}{\lambda}\sum_{i=1}^{K} (X_i - m)^2\Bigr)\Bigr].
+\end{equation}
+The multinomial vector $(X_1, \dots, X_K)$ has the law of independent $\Pois(m)$ variables $Y_1, \dots, Y_K$ conditioned on $\sum_{i=1}^K Y_i = n$, an event of probability $e^{-n} n^n / n! = \Theta(n^{-1/2})$. Each Poisson atom satisfies $\Prob(Y_1 = j) \le \Prob(Y_1 = \lfloor m \rfloor) = O(m^{-1/2})$, and $\sum_{j=0}^\infty \exp(-(j - m)^2/\lambda)$ is uniformly bounded in~$m$. Hence
+\[
+\Exp\Bigl[\exp\Bigl(-\frac{1}{\lambda}\sum_{i=1}^{K} (X_i - m)^2\Bigr)\Bigr] \le \frac{\bigl(\Exp[e^{-(Y_1 - m)^2/\lambda}]\bigr)^K}{\Prob(\sum_{i=1}^K Y_i = n)} \le O(\sqrt{n})\Bigl(\frac{C_p''}{\sqrt{m}}\Bigr)^K.
+\]
+Put $F(x) := n\ln x - n^2/(\lambda x)$. Since $n/\lambda = r\ln r \le K\ln K$ eventually, Stirling's estimate $\ln(K!) = K\ln K - K + O(\ln K)$ converts~\eqref{eq:EPK} into
+\[
+\ln\Exp[P_K] \le F(K) - \frac{1}{2} K\ln m + O_p(K + \ln n).
+\]
+We have $F(r) = 0$ and $F'(x) = n/x + n^2/(\lambda x^2) = (1 + o(1))\lambda L^2$ uniformly on $[r, K]$, so $F(K) \le (c'\lambda + o(1)) n\ln L/L$. Since $-\frac{1}{2} K\ln m = -(1/(2\lambda) + o(1)) n\ln L/L$ and $O_p(K + \ln n) = o(n\ln L/L)$,
+\[
+\ln\Exp[P_K] \le \Bigl(c'\lambda - \frac{1}{2\lambda} + o(1)\Bigr)\frac{n\ln L}{L} \to -\infty,
+\]
+as $c' < 1/(2\lambda^2)$. Because any colouring with at most~$K$ colours refines to such a partition, whp $\chi(G) > K \ge r + c' n\ln L/L^3 - 1 > r + c\,n\ln L/L^3$. Combining with $k < r$ finishes the proof.
+\end{proof}
+
+\begin{remark}
+For the identity cover, convexity gives $X(\phi) \ge n^2/(2k) - n/2$, so $\Exp[Z] \le e^{h(n - n/k)/2} k^n q^{\binom{n}{2}/k}$; the identity cover therefore attains~\eqref{eq:jensen} up to $e^{O(n)}$. For independent uniform $S_k$ matchings, averaging over~$\calH$ inside the exponential yields exact expectation $k^n(1 - p/k)^{\binom{n}{2}}$ with effective rate $-k\ln(1 - p/k) \to p < h$, which already fails below $pn/(2\ln n) < \chi(G)$.
+\end{remark}
+
+% =====================================================================
+\section{Proof of Proposition~\ref{prop:obstruction} (Independent-Shift Obstruction)}
+\label{sec:obstruction}
+% =====================================================================
+
+In dense random $r$-uniform hypergraphs ($r \ge 3$), shifting a sparse collection of crossing edges between maximum independent sets and restoring edges that create new maximum independent sets separates $\chiDP$ from~$\chi$. Proposition~\ref{prop:obstruction} shows why the natural independent-shift analogue breaks for graphs.
+
+\begin{proof}[Proof of Proposition~\ref{prop:obstruction}]
+\emph{Part \textup{(a)}.} Fix a balanced $k$-partition of~$V$ (class sizes $\lfloor n/k \rfloor$ or $\lceil n/k \rceil$) and condition on its ordinary propriety in~$G$. A fixed point-free involution~$\tau$ on $[k]$ partitions $[k]$ into $k/2$ unordered pairs $\{i, \tau(i)\}$. For every relabelling $\sigma \in S_k$, the number of unordered vertex pairs between $\tau$-paired classes is $(k/2)(n/k + O(1))^2 = (1 + o(1))n^2/(2k)$. Ordinary propriety constrains only within-class pairs, so cross pairs remain independent edges of $G(n, p)$, and marking is independent of~$G$. Each potential cross conflict activates independently with probability $p\delta$. Since $k \sim n/(\lambda L) = hn/(2L)$ and $\delta = c/L$, we have $p\delta n^2/(2k) = (pc/h + o(1))n$, while $\ln(k!) = (1/\lambda + o(1))n$. Summing over all $k!$ relabellings gives expected surviving count
+\[
+k!\,(1 - p\delta)^{(1 + o(1))n^2/(2k)} = \exp\Bigl(\Bigl(\frac{1}{\lambda} - \frac{pc}{h} + o(1)\Bigr)n\Bigr),
+\]
+which tends to zero only if $c \ge h/(p\lambda)$ to leading order.
+
+\emph{Part \textup{(b)}.} Unconditionally, deleting all marked edges yields $J \sim G(n, p(1 - \delta))$ with nonedge probability $q' := q + p\delta = q(1 + b\delta)$. At $s := \lfloor\gamma\rfloor = \gamma - \{\gamma\}$, we have $y := \gamma + \lambda + 1 - s = \lambda + 1 + \{\gamma\}$, so~\eqref{eq:stirlingM} and $\binom{s}{2} = (\lambda^2 L^2/2)(1 + o(1))$ give
+\[
+\binom{n}{s}(q')^{\binom{s}{2}} = \binom{n}{s} q^{\binom{s}{2}}\,(1 + b\delta)^{\binom{s}{2}} = n^{\lambda + 1 + \{\gamma\} + bc\lambda^2/2 + o(1)}.
+\]
+Condition on a specified pair $uv$ being removed (so $uv \notin E(J)$), and let $W$ be its set of common nonneighbours in~$J$. Then $|W| \sim \Bin(n - 2, (q')^2)$, so $|W| = (q')^2 n + O(n^{2/3})$ outside probability $\exp(-\Omega_p(n^{1/3}))$. Conditionally on~$W$, $J[W] \sim G(|W|, 1 - q')$, and any independent $(s - 2)$-set in $J[W]$ extends $\{u, v\}$ to an independent $s$-set of~$J$. Using $\binom{s}{2} - \binom{s - 2}{2} = 2(s - 2) + 1$ and $(|W|/n)^{s - 2} = (q')^{2(s - 2)}(1 + o(1))$, the expected count of independent $(s - 2)$-sets in $J[W]$ is
+\[
+\mu := \binom{|W|}{s - 2}(q')^{\binom{s - 2}{2}} = (1 + o(1))\frac{s(s - 1)}{n(n - 1)q'}\binom{n}{s}(q')^{\binom{s}{2}} = n^{\lambda - 1 + \{\gamma\} + bc\lambda^2/2 + o(1)}.
+\]
+For $c \ge h/(p\lambda)$, using $b = p/q$ and $h\lambda = 2$,
+\[
+\frac{bc\lambda^2}{2} \ge \frac{(p/q)(h/(p\lambda))\lambda^2}{2} = \frac{1}{q} = 1 + b,
+\]
+so $\lambda - 1 + \{\gamma\} + bc\lambda^2/2 \ge \lambda + b > 0$, bounded strictly away from zero.
+
+Because $|W| = \Theta_p(n)$ and $(-\ln q')(s - 2) = (2 + o(1))L$, the small-overlap ($2 \le l \le (s - 2)/2$) and large-overlap ($l = (s - 2) - j$) estimates of Lemma~\ref{lem:PR} apply verbatim to $J[W]$ at nonedge probability~$q'$, giving $1/\mu + D/\mu^2 \le n^{-2 + o(1)} + (1 + o(1))/\mu$. By Janson's inequality~\eqref{eq:janson}, the probability that $J[W]$ has no independent $(s - 2)$-set is at most $\exp(-\Omega(\min(n^{2 - o(1)}, \mu))) = \exp(-n^{\Omega_p(1)})$. A union bound over all $\binom{n}{2}$ pairs completes the proof.
+\end{proof}
+
+% =====================================================================
+\section{Computational Verification and Scope}
+\label{sec:verify}
+% =====================================================================
+
+A zero-dependency Python~3 verification script (\texttt{scripts/verify\_list\_chi\_gap.py}) tests the finite combinatorial mechanisms, exact probability laws, exact rational inequalities, and 65-digit decimal identities supporting Theorems~\ref{thm:choicegap}--\ref{thm:jensen} and Propositions~\ref{prop:barrier} and~\ref{prop:obstruction}. Running
+\begin{center}
+\texttt{python3 -B -W error scripts/verify\_list\_chi\_gap.py}
+\end{center}
+finishes in under $3$~seconds and passes all seven test groups in Table~\ref{tab:verify}.
+
+\begin{table}[ht]
+\centering
+\caption{Finite standard-library checks executed by \texttt{scripts/verify\_list\_chi\_gap.py}.}
+\label{tab:verify}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{8.6cm}@{}}
+\toprule
+Test & Component checked & Scope and result \\
+\midrule
+T1 & Historical-list Hall closure (Lemma~\ref{lem:hall}) & All $4 \times 4$ incidence matrices up to row order ($15{,}504$ systems, $15{,}615$ paths, $1{,}589$ nonempty, $18$ late-rarity); $101$ forced cascades (lengths $3$--$103$). \\
+T2 & Case~1 rational charging (Lemma~\ref{lem:case1}) & $83{,}204$ exact rational grid points (min ratio $3.61133 \ge 3.6$); $200$ nested-block stress trials ($42{,}312$ successes / $1{,}040$ failures). \\
+T3 & Exact injection laws~\eqref{eq:exact_laws} & $240$ full distributions verified in exact integers over all $125{,}664$ ordered injections ($N \le 8$). \\
+T4 & Palette budget \& barrier (Lem.~\ref{lem:case2_split}, Prop.~\ref{prop:barrier}) & $12{,}000$ distributions ($C_* = 20, C = 2880$, min slack $5.55\times 10^{-6}$) with retained $(1 - L^{-3})$ factor; $9$ barrier-deficit checks. \\
+T5 & DP entropy \& exponents (Lem.~\ref{lem:entropy}, Thm.~\ref{thm:dpconst}) & $6{,}000$ tests in 65-digit decimal; $39/25 < 40/25$; $p = 1/2$ upper-bound ratio $288.5390$; prior constant $< 0.06352$. \\
+T6 & Jensen \& Theorem~\ref{thm:jensen} identities & $300$ exact covers ($q = 1/2$); $710$ occupancy identities; $109$ Poissonization checks; separation slope verification. \\
+T7 & Involution obstruction (Prop.~\ref{prop:obstruction}) & $100$ exact cross-pair counts; $7$ 65-digit critical-exponent identities ($bc\lambda^2/2 = 1/q > 1$); $498$ binomial reductions. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Scope boundaries.} These finite checks test algebraic identities, exact small-scale distributions, and rational or high-precision inequalities; they do not verify the asymptotic high-probability theorems, which rest on Sections~\ref{sec:choicegap}--\ref{sec:obstruction}. Theorem~\ref{thm:choicegap} is purely asymptotic (the Case~2 regime $e \le g$ already requires $L = \ln n$ in the thousands for the sample constants in~T4), and Theorem~\ref{thm:dpconst} inherits the correctness of~\cite{ChenLiuYan2026}.
+
+\medskip
+\noindent\textbf{Provenance and AI-assistance disclosure.} This work was developed with AI assistance for proof discovery, independent cross-checking, verification scripts, and drafting. The author has not independently checked every line of every written proof by hand, and the manuscript has not undergone external human peer review. Comments and corrections are welcome at \texttt{james.kurz@gmail.com}.
+
+\begin{thebibliography}{9}
+
+\bibitem{Bernshteyn2017}
+A.~Bernshteyn,
+\emph{The Johansson--Molloy theorem for DP-coloring},
+Random Structures \& Algorithms \textbf{54} (2019), 653--664 (arXiv:1708.03843).
+
+\bibitem{Bollobas1988}
+B.~Bollob\'as,
+\emph{The chromatic number of random graphs},
+Combinatorica \textbf{8} (1988), 49--55.
+
+\bibitem{ChenLiuYan2026}
+M.~Chen, R.~Liu, and Z.~Yan,
+\emph{Correspondence colourings of dense random graphs},
+preprint, arXiv:2612.27872v2 (December 2026).
+
+\bibitem{DvorakPostle2018}
+Z.~Dvo\v{r}\'ak and L.~Postle,
+\emph{Correspondence coloring and its application to list-coloring planar graphs without cycles of lengths 4 to~8},
+Journal of Combinatorial Theory, Series~B \textbf{129} (2018), 38--54.
+
+\bibitem{DvorakYepremyan2023}
+Z.~Dvo\v{r}\'ak and L.~Yepremyan,
+\emph{Correspondence coloring of random graphs},
+preprint, arXiv:2307.15048 (2023).
+
+\bibitem{Janson1990}
+S.~Janson,
+\emph{Poisson approximation for large deviations},
+Random Structures \& Algorithms \textbf{1} (1990), 221--229.
+
+\bibitem{WangZeng2026}
+L.~Wang and J.~Zeng,
+\emph{The choice number of random graphs},
+preprint, arXiv:2610.35003 (2026).
+
+\end{thebibliography}
+
+\end{document}
