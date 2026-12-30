@@ -4,9 +4,9 @@
 
 ![The List Coloring Gap in Dense Random Graphs](assets/social-preview.png)
 
-For the dense random graph $G = G(n, p)$ with fixed edge probability $p \in (0, 1)$, ordinary colouring, list colouring, and correspondence (DP) colouring satisfy $\chi(G) \le \mathrm{ch}(G) \le \chi_{\mathrm{DP}}(G)$. Earlier work showed that $\mathrm{ch}(G)$ agrees with $\chi(G)$ to leading order ($\mathrm{ch}(G) = (1 + o(1))\chi(G)$) and that $\chi_{\mathrm{DP}}(G)$ has the same asymptotic scale $\Theta_p(n/\ln n)$ with upper-bound constant $10^4/(1 - p)$ (Chen, Liu, and Yan, `arXiv:2612.27872v2`).
+Coloring a network gets harder when every node brings its own private palette of allowed colors (list coloring), and harder still when every link can twist which colors clash across its endpoints (correspondence, or DP, coloring). For dense random networks, prior work knew that private palettes match ordinary coloring to leading order, while the best correspondence-coloring upper bound still sat thousands of times too high.
 
-This 14-page standalone manuscript proves an $O_p(n\ln\ln n/(\ln n)^3)$ additive upper bound on the list-colouring gap, cuts the correspondence-colouring upper constant by more than two orders of magnitude at $p = 1/2$, and establishes exact barriers explaining why standard random-cover and independent-shift arguments fail to separate $\chi_{\mathrm{DP}}(G)$ from $\chi(G)$.
+This 14-page standalone manuscript narrows the additive gap between list coloring and ordinary coloring by nearly a full logarithmic factor, cuts the correspondence-coloring upper bound by more than a factor of 288 at edge density one-half, and proves exact structural barriers showing why standard random-cover and independent-shift arguments cannot separate correspondence coloring from ordinary coloring.
 
 ## Main Results
 
